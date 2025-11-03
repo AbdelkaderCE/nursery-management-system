@@ -46,7 +46,17 @@ Test the root endpoint:
 curl http://localhost:3000/
 ```
 
-## API Endpoints
+## API Endpoints Overview
+
+The API provides comprehensive endpoints organized into the following categories:
+- **Authentication** - User registration, login, and profile management
+- **Children** - Child management and profiles
+- **Parents** - Parent management (admin only)
+- **Employees** - Employee management (admin only)
+- **Attendance** - Check-in/check-out tracking
+- **Activities** - Daily activity logging
+- **Billing** - Invoices and payments
+- **Reports** - Analytics and report generation
 
 ### Authentication (`/api/auth`)
 
@@ -201,6 +211,315 @@ Content-Type: application/json
 DELETE /api/employees/:id
 Authorization: Bearer <admin-token>
 ```
+
+### Attendance Management (`/api/attendance`)
+
+#### Check-in a child (Employee only)
+```http
+POST /api/attendance/check-in
+Authorization: Bearer <employee-token>
+Content-Type: application/json
+
+{
+  "child": "<child-id>",
+  "checkInTime": "2024-01-15T08:30:00Z",
+  "notes": "Arrived happy and well-rested"
+}
+```
+
+#### Check-out a child (Employee only)
+```http
+PATCH /api/attendance/:id/check-out
+Authorization: Bearer <employee-token>
+Content-Type: application/json
+
+{
+  "checkOutTime": "2024-01-15T17:00:00Z",
+  "notes": "Had a great day!"
+}
+```
+
+#### Get today's attendance
+```http
+GET /api/attendance/today
+Authorization: Bearer <token>
+```
+
+#### Get attendance by child
+```http
+GET /api/attendance/child/:childId?startDate=2024-01-01&endDate=2024-01-31
+Authorization: Bearer <token>
+```
+
+#### Get attendance by date
+```http
+GET /api/attendance/date/:date
+Authorization: Bearer <token>
+```
+
+#### Update attendance record (Employee only)
+```http
+PATCH /api/attendance/:id
+Authorization: Bearer <employee-token>
+Content-Type: application/json
+
+{
+  "status": "late",
+  "notes": "Arrived at 9:30 AM"
+}
+```
+
+#### Delete attendance record (Admin only)
+```http
+DELETE /api/attendance/:id
+Authorization: Bearer <admin-token>
+```
+
+### Activities Management (`/api/activities`)
+
+#### Log an activity (Employee only)
+```http
+POST /api/activities
+Authorization: Bearer <employee-token>
+Content-Type: application/json
+
+{
+  "child": "<child-id>",
+  "activityType": "meal",
+  "title": "Lunch Time",
+  "description": "Ate all vegetables and fruits",
+  "time": "2024-01-15T12:00:00Z",
+  "duration": 30,
+  "photos": ["url1", "url2"],
+  "notes": "Great appetite today",
+  "tags": ["healthy-eating", "vegetables"]
+}
+```
+
+**Activity Types**: `meal`, `nap`, `diaper-change`, `learning`, `play`, `outdoor`, `medication`, `incident`, `milestone`, `other`
+
+#### Get all activities
+```http
+GET /api/activities?child=<id>&employee=<id>&activityType=meal&startDate=2024-01-01&page=1&limit=20
+Authorization: Bearer <token>
+```
+
+#### Get activity types
+```http
+GET /api/activities/types
+Authorization: Bearer <token>
+```
+
+#### Get my activities (Employee only)
+```http
+GET /api/activities/my-activities?startDate=2024-01-01&page=1&limit=20
+Authorization: Bearer <employee-token>
+```
+
+#### Get activities by child
+```http
+GET /api/activities/child/:childId?activityType=meal&startDate=2024-01-01&page=1&limit=20
+Authorization: Bearer <token>
+```
+
+#### Get activity by ID
+```http
+GET /api/activities/:id
+Authorization: Bearer <token>
+```
+
+#### Update activity
+```http
+PATCH /api/activities/:id
+Authorization: Bearer <token>
+Content-Type: application/json
+
+{
+  "title": "Updated Activity",
+  "description": "Updated description",
+  "notes": "Additional notes"
+}
+```
+
+#### Delete activity
+```http
+DELETE /api/activities/:id
+Authorization: Bearer <token>
+```
+
+### Billing Management (`/api/billing`)
+
+#### Create invoice (Admin only)
+```http
+POST /api/billing/invoices
+Authorization: Bearer <admin-token>
+Content-Type: application/json
+
+{
+  "parent": "<parent-id>",
+  "child": "<child-id>",
+  "items": [
+    {
+      "description": "Monthly Tuition",
+      "quantity": 1,
+      "unitPrice": 1200,
+      "amount": 1200
+    },
+    {
+      "description": "Meal Plan",
+      "quantity": 1,
+      "unitPrice": 200,
+      "amount": 200
+    }
+  ],
+  "discount": 50,
+  "notes": "Early payment discount applied",
+  "billingPeriod": {
+    "startDate": "2024-01-01",
+    "endDate": "2024-01-31"
+  }
+}
+```
+
+#### Get all invoices
+```http
+GET /api/billing/invoices?status=sent&parent=<parent-id>
+Authorization: Bearer <token>
+```
+
+**Invoice Status**: `draft`, `sent`, `paid`, `overdue`, `cancelled`
+
+#### Get invoice by ID
+```http
+GET /api/billing/invoices/:id
+Authorization: Bearer <token>
+```
+
+#### Update invoice (Admin only)
+```http
+PATCH /api/billing/invoices/:id
+Authorization: Bearer <admin-token>
+Content-Type: application/json
+
+{
+  "status": "sent",
+  "dueDate": "2024-02-15",
+  "notes": "Payment due in 15 days"
+}
+```
+
+#### Send invoice (Admin only)
+```http
+POST /api/billing/invoices/:id/send
+Authorization: Bearer <admin-token>
+```
+
+#### Delete invoice (Admin only)
+```http
+DELETE /api/billing/invoices/:id
+Authorization: Bearer <admin-token>
+```
+
+#### Record payment (Admin only)
+```http
+POST /api/billing/payments
+Authorization: Bearer <admin-token>
+Content-Type: application/json
+
+{
+  "invoice": "<invoice-id>",
+  "parent": "<parent-id>",
+  "amount": 1350,
+  "paymentMethod": "credit-card",
+  "transactionId": "TXN123456",
+  "notes": "Paid via Stripe"
+}
+```
+
+**Payment Methods**: `cash`, `credit-card`, `debit-card`, `bank-transfer`, `check`
+
+#### Get all payments
+```http
+GET /api/billing/payments?parent=<parent-id>&status=completed
+Authorization: Bearer <token>
+```
+
+#### Get payment by ID
+```http
+GET /api/billing/payments/:id
+Authorization: Bearer <token>
+```
+
+### Reports & Analytics (`/api/reports`)
+
+#### Get dashboard statistics
+```http
+GET /api/reports/dashboard
+Authorization: Bearer <token>
+```
+
+Returns:
+```json
+{
+  "totalChildren": 45,
+  "totalParents": 50,
+  "totalEmployees": 12,
+  "todayAttendance": 42,
+  "monthlyRevenue": 54000,
+  "pendingInvoices": 8
+}
+```
+
+#### Get attendance report
+```http
+GET /api/reports/attendance?period=month
+GET /api/reports/attendance?startDate=2024-01-01&endDate=2024-01-31
+Authorization: Bearer <token>
+```
+
+**Periods**: `today`, `week`, `month`, `year`
+
+#### Get activity report
+```http
+GET /api/reports/activities?period=week&childId=<child-id>
+Authorization: Bearer <token>
+```
+
+#### Get financial report (Admin only)
+```http
+GET /api/reports/financial?period=month
+Authorization: Bearer <admin-token>
+```
+
+#### Get child report
+```http
+GET /api/reports/child/:childId
+Authorization: Bearer <token>
+```
+
+Returns comprehensive child information including:
+- Child details
+- Last 30 days attendance
+- Recent activities (last 20)
+- Recent invoices (last 5)
+
+#### Generate custom report (Admin only)
+```http
+POST /api/reports/custom
+Authorization: Bearer <admin-token>
+Content-Type: application/json
+
+{
+  "reportType": "attendance",
+  "startDate": "2024-01-01",
+  "endDate": "2024-01-31",
+  "filters": {
+    "childId": "<child-id>"
+  }
+}
+```
+
+**Report Types**: `attendance`, `activity`, `financial`
 
 ## User Roles
 
